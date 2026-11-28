@@ -1,4 +1,4 @@
-# Gestion quotidien : v2.14.0
+# Gestion quotidien : v2.15.0
 
 Le hub de la maison, hébergé sur **GitHub Pages**. Chaque appli range ses données dans son propre fichier JSON, dans **ton dépôt privé de données**, via l'API GitHub. Le jeton GitHub et le lien du tri 🛠️ restent sur le téléphone : ils ne sont jamais écrits dans ce dépôt. Aucune donnée ne part chez un service extérieur, à part GitHub.
 
@@ -84,6 +84,10 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 - Chaque sauvegarde est un commit : l'historique de chaque JSON sur GitHub permet de revenir en arrière.
 
 ## Historique
+
+### v2.15.0
+- ⚙️ « Déconnecter tous les autres appareils » : retape (ou change) ton identifiant et ton mot de passe ; les autres appareils sont déconnectés et effacés à leur prochaine ouverture.
+- Jeton refusé par GitHub (supprimé ou expiré) : l'appareil est entièrement effacé et revient à l'écran de connexion.
 
 ### v2.14.0
 - Plus aucun service extérieur d'analyse : le champ de clé, le choix du modèle et tous les appels sont retirés (Paperasse, Collections, Cha-cha, réglages). L'ancienne clé est effacée de l'appareil et de `JSON_HUB.json` au premier chargement.

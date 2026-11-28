@@ -91,14 +91,15 @@ export function pushHubPrefs() {
   d.data.settingsAt = now(); d.save();
 }
 import { hasTour, startTour, tourCSS } from './tour.js';
-export const APP_VERSION = '2.14.0';
+export const APP_VERSION = '2.15.0';
 export function initApp(appId) {
   CURRENT_APP = appId;
   // Service worker commun à toutes les pages, vérifié à chaque ouverture (les mises à jour arrivent sans attendre)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').then(r => r.update()).catch(() => {});
   setTimeout(() => addFooter(appId), 60);
   setTimeout(() => hubSync().sync(), 600);
-  if (!ghReady()) setTimeout(autoLogin, 700);
+  if (!ghReady()) setTimeout(autoLogin, 700); else setTimeout(checkAcces, 900);
+  { let w = null; try { w = sessionStorage.getItem('hub.out'); sessionStorage.removeItem('hub.out'); } catch { } if (w) setTimeout(() => toast(w), 900); }
   const app = appById(appId);
   const dark = applyTheme();
   const r = document.documentElement.style;
@@ -389,18 +390,38 @@ export function openLogin(blob) {
     const m = $('#lgM', body), btn = $('#lgOk', body); btn.disabled = true; m.textContent = 'Déchiffrement…';
     try {
       const d = await loginDecrypt($('#lgI', body).value, $('#lgP', body).value, blob);
-      setGH({ owner: d.o, repo: d.r, branch: d.b || 'main', token: d.k });
+      setGH({ owner: d.o, repo: d.r, branch: d.b || 'main', token: d.k }); write('hub.acces', blob);
+      try { sessionStorage.setItem('hub.fresh', '1'); } catch { }
       toast('Connecté ✓'); closeSheet(() => location.reload());
     } catch { m.textContent = '✗ Identifiant ou mot de passe incorrect'; btn.disabled = false; }
   };
+}
+/* Accès retiré (jeton refusé, ou login changé depuis un autre appareil) : cet appareil est entièrement effacé. */
+async function lockOut(why = 'Jeton GitHub refusé (supprimé ou expiré) : reconnecte-toi.') {
+  let fresh = false; try { fresh = !!sessionStorage.getItem('hub.fresh'); } catch { }
+  if (fresh) why = 'Le jeton enregistré dans ton login a été supprimé sur GitHub : « Saisir un jeton », colle un nouveau jeton, puis « Activer le login ».';
+  await wipeDevice();
+  try { sessionStorage.setItem('hub.out', why); } catch { }
+  location.replace('./index.html');
+}
+/* Lu par l'API (pas par le site, qui met une minute à se mettre à jour) : le login a-t-il changé ailleurs ? */
+async function checkAcces() {
+  let r; try { r = await fetch(`https://api.github.com/repos/${APP_REPO}/contents/${ACCES}?t=${Date.now()}`, { headers: ghH(), cache: 'no-store' }); } catch { return; } // hors ligne : on ne déconnecte pas
+  if (r.status === 401) return lockOut();
+  if (!r.ok) return;
+  let b; try { b = JSON.parse(b64d((await r.json()).content)).data; } catch { return; }
+  try { sessionStorage.removeItem('hub.fresh'); } catch { }
+  const mine = read('hub.acces');
+  // shortcut: un appareil connecté avant la v2.15.0 adopte le login actuel, déconnecté seulement au prochain changement
+  if (!mine) write('hub.acces', b); else if (b !== mine) lockOut('Déconnecté depuis un autre appareil : reconnecte-toi.');
 }
 async function autoLogin() {
   const b = await fetchAcces();
   if (b && !ghReady() && (!sheetEl || sheetEl.hidden)) openLogin(b);
 }
-function loginSetupSheet() {
+function loginSetupSheet(all) {
   if (!ghReady()) return toast('Renseigne d’abord le jeton dans les réglages');
-  const body = openSheet('Activer le login', `<p class="k-hint" style="margin-top:0">Choisis un identifiant et un mot de passe <b>propres à Gestion quotidien</b> (pas ceux de GitHub ni de Cerveau). Sur un nouvel appareil, il suffira d’ouvrir l’appli et de les saisir.</p>
+  const body = openSheet(all ? 'Déconnecter les autres appareils' : 'Activer le login', `${all ? '<p style="margin-top:0">Tous les autres appareils seront déconnectés et effacés. Cet appareil reste connecté. Retape ton identifiant et ton mot de passe (ou choisis-en de nouveaux).</p>' : ''}<p class="k-hint" style="margin-top:0">Choisis un identifiant et un mot de passe <b>propres à Gestion quotidien</b> (pas ceux de GitHub ni de Cerveau). Sur un nouvel appareil, il suffira d’ouvrir l’appli et de les saisir.</p>
     <div class="k-field"><label for="laI">Identifiant</label><input id="laI" autocomplete="username" autocapitalize="off" placeholder="ex. adrien"></div>
     <div class="k-field"><label for="laP">Mot de passe (12 caractères ou plus)</label><input id="laP" type="password" autocomplete="new-password"></div>
     <div class="k-field"><label for="laP2">Confirmer le mot de passe</label><input id="laP2" type="password" autocomplete="new-password"></div>
@@ -418,8 +439,8 @@ function loginSetupSheet() {
       let sha; const r0 = await fetch(url, { headers: ghH(), cache: 'no-store' }); if (r0.ok) sha = (await r0.json()).sha;
       const r = await fetch(url, { method: 'PUT', headers: { ...ghH(), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Accès chiffré', content: b64e(JSON.stringify({ v: 1, data: blob }) + '\n'), ...(sha ? { sha } : {}) }) });
       if (!r.ok) throw await ghErr(r);
-      toast('Login activé ✓');
-      m.innerHTML = '✓ Activé. Sur un nouvel appareil, ouvre <b>adrienfeuilloy.github.io/Violette-app</b> et connecte-toi (disponible d’ici une minute).';
+      write('hub.acces', blob); toast('Login activé ✓');
+      m.innerHTML = '✓ Activé. Les autres appareils seront déconnectés et effacés à leur prochaine ouverture. Pour les reconnecter, ouvre <b>adrienfeuilloy.github.io/Violette-app</b> et saisis ces identifiant et mot de passe (disponible d’ici une minute).';
     } catch (e) {
       btn.disabled = false;
       m.innerHTML = e.status === 403 || e.status === 404
@@ -485,7 +506,7 @@ export class DocSync {
         catch (e) { if ((e.status === 409 || e.status === 422) && i < 3) continue; throw e; }
       }
       this.meta.dirty = false; this.meta.last = now(); write(this.key + '.sync', this.meta); this.setState('ok');
-    } catch (e) { console.error(e); this.setState('err', e.message); toast('Synchro GitHub : ' + e.message); }
+    } catch (e) { if (e.status === 401) return lockOut(); console.error(e); this.setState('err', e.message); toast('Synchro GitHub : ' + e.message); }
     finally { this.busy = false; if (this.again) { this.again = false; this.schedule(300); } }
   }
 }
@@ -529,11 +550,12 @@ export function bindCommonSettings(body, { onSaved } = {}) {
   };
 }
 export function openCommonSettings(extraHTML = '', bindExtra) {
-  const body = openSheet('Réglages', extraHTML + commonSettingsHTML() + `<div class="k-btns" style="margin-top:6px"><button class="k-btn line" id="cTest">Tester GitHub</button><button class="k-btn" id="cSave">Enregistrer</button></div><button class="k-btn ghost block" id="cLogout" style="margin-top:14px;color:#ff4f5e">Se déconnecter de cet appareil</button>`);
+  const body = openSheet('Réglages', extraHTML + commonSettingsHTML() + `<div class="k-btns" style="margin-top:6px"><button class="k-btn line" id="cTest">Tester GitHub</button><button class="k-btn" id="cSave">Enregistrer</button></div><button class="k-btn ghost block" id="cLogout" style="margin-top:14px;color:#ff4f5e">Se déconnecter de cet appareil</button><button class="k-btn ghost block" id="cLogoutAll" style="color:#ff4f5e">Déconnecter tous les autres appareils</button>`);
   const s = bindCommonSettings(body);
   bindExtra?.(body);
   $('#cTest', body).onclick = () => s.test();
   $('#cLogout', body).onclick = () => closeSheet(() => logoutDevice());
+  $('#cLogoutAll', body).onclick = () => closeSheet(() => loginSetupSheet(true));
   $('#cSave', body).onclick = () => { const themeChanged = s.collect(); bindExtra?.(body, true); pushHubPrefs(); closeSheet(() => { if (themeChanged) location.reload(); else { toast('Réglages enregistrés'); dispatchEvent(new Event('k-settings')); } }); };
   return body;
 }
