@@ -19,7 +19,7 @@
 
 const CFG = {
   owner: 'AdrienFeuilloy',
-  repo: 'phant-studio-data',
+  repo: 'donnees-privees',
   branch: 'main',
   path: 'JSON_COLIS.json',
   premiersJours: 3,      // au premier lancement, combien de jours de mails relire
