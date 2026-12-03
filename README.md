@@ -1,4 +1,4 @@
-# Gestion quotidien : v2.16.0
+# Gestion quotidien : v2.16.1
 
 Le hub de la maison, hébergé sur **GitHub Pages**. Chaque appli range ses données dans son propre fichier JSON, dans **ton dépôt privé de données**, via l'API GitHub. Le jeton GitHub et le lien du tri 🛠️ restent sur le téléphone : ils ne sont jamais écrits dans ce dépôt. Aucune donnée ne part chez un service extérieur, à part GitHub.
 
@@ -84,6 +84,9 @@ Règles communes aux trois fichiers (dépôt privé de données, branche `main`)
 - Chaque sauvegarde est un commit : l'historique de chaque JSON sur GitHub permet de revenir en arrière.
 
 ## Historique
+
+### v2.16.1
+- Violette : nouvelle catégorie « Condiment » (ex. citron). L'aliment reste dans Stocks mais n'est jamais proposé dans les menus.
 
 ### v2.16.0
 - Violette, « ✨ Remplir les vides » : chaque légume et chaque fruit est proposé 2 fois par semaine au plus (cru et cuit comptent ensemble), jamais deux jours de suite. Le jour prévu compte comme dernier repas pour la suite de la semaine ; la fiche ne change qu'à « ✓ Repas pris ».
