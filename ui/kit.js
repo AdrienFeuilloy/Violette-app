@@ -358,7 +358,7 @@ export async function ghTest() {
    Le jeton est chiffré (PBKDF2 600 000 itérations + AES-GCM) avec un identifiant et un mot de passe
    choisis ici, puis publié dans acces.json à la racine de ce dépôt (seul le chiffré est public).
    Indépendant des autres applis du même site : rien n'est lu ni écrit chez elles. */
-const APP_REPO = 'adrienfeuilloy/violette-app', ACCES = 'acces.json', ITER = 600000;
+const APP_REPO = 'adrienfeuilloy/gestion-hub', ACCES = 'acces.json', ITER = 600000;
 const u64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const d64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function loginKey(id, pw, salt) {
@@ -440,11 +440,11 @@ function loginSetupSheet(all) {
       const r = await fetch(url, { method: 'PUT', headers: { ...ghH(), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Accès chiffré', content: b64e(JSON.stringify({ v: 1, data: blob }) + '\n'), ...(sha ? { sha } : {}) }) });
       if (!r.ok) throw await ghErr(r);
       write('hub.acces', blob); toast('Login activé ✓');
-      m.innerHTML = '✓ Activé. Les autres appareils seront déconnectés et effacés à leur prochaine ouverture. Pour les reconnecter, ouvre <b>adrienfeuilloy.github.io/Violette-app</b> et saisis ces identifiant et mot de passe (disponible d’ici une minute).';
+      m.innerHTML = '✓ Activé. Les autres appareils seront déconnectés et effacés à leur prochaine ouverture. Pour les reconnecter, ouvre <b>adrienfeuilloy.github.io/gestion-hub</b> et saisis ces identifiant et mot de passe (disponible d’ici une minute).';
     } catch (e) {
       btn.disabled = false;
       m.innerHTML = e.status === 403 || e.status === 404
-        ? '✗ Ton jeton n’a pas accès au dépôt <b>violette-app</b>. Ajoute-le à ton jeton (<a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">jetons GitHub</a> → ton jeton → Repository access : ajouter <b>violette-app</b>, Contents : lecture et écriture), puis réessaie.'
+        ? '✗ Ton jeton n’a pas accès au dépôt <b>gestion-hub</b>. Ajoute-le à ton jeton (<a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">jetons GitHub</a> → ton jeton → Repository access : ajouter <b>gestion-hub</b>, Contents : lecture et écriture), puis réessaie.'
         : '✗ Échec de la publication (' + esc(e.message) + '). Réessaie.';
     }
   };
